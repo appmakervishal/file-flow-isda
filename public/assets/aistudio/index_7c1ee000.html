@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P2P Receiver</title>
+<link rel="stylesheet" href="css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+</head>
+<body>
+<h1>P2P Receiver</h1>
+<p id="status">Starting…</p>
+<p class="mut" id="expiry"></p>
+
+<div class="card" style="text-align:center">
+  <canvas id="qr"></canvas>
+  <p class="mut">Scan with Google Lens / any camera to open the sender page.</p>
+  <button id="copyLink">Copy link</button> <button id="newSession">New session</button>
+</div>
+
+<div class="card">
+  <p>Sender link: <a id="lnk" target="_blank" rel="noopener"></a></p>
+  <p>Session ID: <code id="sid"></code></p>
+  <p>From CMD: <code id="cmd"></code> <button id="copyCmd">Copy</button></p>
+</div>
+
+<div class="card">
+  <p id="fileinfo"></p>
+  <button id="saveBtn" hidden>Choose where to save</button>
+  <progress id="bar" value="0" max="1" hidden></progress>
+  <p id="speed" class="mut"></p>
+</div>
+
+<details class="card"><summary>Raw SDP / manual mode</summary>
+  <p class="mut">Offer (full, with ICE candidates once gathered). Give this to the sender if Firestore is unavailable.</p>
+  <textarea id="offer" readonly></textarea>
+  <p class="mut">Answer from the sender (paste here, then Apply).</p>
+  <textarea id="answer"></textarea>
+  <button id="applyAnswer">Apply answer</button>
+</details>
+
+<script type="module" src="js/receiver.js"></script>
+</body>
+</html>

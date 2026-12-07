@@ -1,0 +1,6 @@
+{
+  "name": "P2P File Transfer",
+  "description": "Browser-to-browser WebRTC file transfer up to 2 GB with QR code pairing, Firestore signaling, and manual SDP mode.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

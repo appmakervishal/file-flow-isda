@@ -1,0 +1,47 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // The 128-bit random session id acts as the shared secret. Listing is disabled.
+    match /sessions/{sid} {
+      allow get: if request.auth != null;
+      allow list: if false;
+
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['offer','uid','status','createdAt','expiresAt'])
+        && request.resource.data.offer.sdp.size() < 20000
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(20, 'm');
+
+      // Anyone holding the id may post ONE answer; afterwards only the owner may change it.
+      allow update: if request.auth != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer','status'])
+        && (!request.resource.data.keys().hasAny(['answer']) || request.resource.data.answer.sdp.size() < 20000)
+        && (resource.data.get('answer', null) == null || request.auth.uid == resource.data.uid);
+
+      allow delete: if request.auth != null && request.auth.uid == resource.data.uid;
+
+      match /candidates/{cid} {
+        allow read: if request.auth != null;
+        allow create: if request.auth != null
+          && request.resource.data.keys().hasOnly(['from','c','expiresAt'])
+          && request.resource.data.from in ['rx','tx']
+          && request.resource.data.c.candidate.size() < 2000;
+      }
+    }
+
+    // Telemetry: clients can only write their own docs; read via the Firebase console / Admin SDK.
+    match /transfers/{tid} {
+      allow read: if false;
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.size() < 40;
+      allow update: if request.auth != null
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.size() < 40;
+    }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}

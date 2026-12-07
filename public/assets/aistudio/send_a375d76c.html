@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P2P Sender</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<h1>P2P Sender</h1>
+<p id="status">Loading…</p>
+<pre id="term"></pre>
+<input id="cmd" placeholder="command bar: type help" autocomplete="off">
+
+<div class="card">
+  <label>Session ID<br><input id="sid" size="34" placeholder="32 hex characters"></label><br><br>
+  <input type="file" id="file"><br><br>
+  <button id="go">Send</button>
+  <progress id="bar" value="0" max="1" hidden></progress>
+  <p id="speed" class="mut"></p>
+</div>
+
+<details class="card"><summary>Raw SDP / manual mode (no Firestore)</summary>
+  <p class="mut">Paste the receiver's offer SDP, press Generate, then copy the answer back to the receiver.</p>
+  <textarea id="offer" placeholder="receiver offer SDP"></textarea>
+  <button id="goManual">Generate answer &amp; send</button>
+  <textarea id="answer" readonly placeholder="your answer SDP appears here"></textarea>
+</details>
+
+<script type="module" src="js/send-page.js"></script>
+</body>
+</html>
