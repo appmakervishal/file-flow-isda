@@ -4,19 +4,19 @@
 // ============================================================
 
 export const PASSWORD_HASH = {
-  alg: "PBKDF2-SHA256",
-  iterations: 310000,
-  salt: "PCrEpkmk6gjF0IxTRosPPw==",
-  hash: "qQWLjG+/2PeN0vfNPW+vzfGUDvxbXlZSZycWE1D681g="
+  "alg": "PBKDF2-SHA256",
+  "iterations": 310000,
+  "salt": "paxdXyGNQkV0H9FlXLWteQ==",
+  "hash": "0kSC3ndYTLg+k7PnV7rJ2a1EMnrhocUYskLVY3cOesA="
 };
 
 export const ENCRYPTED_FIREBASE_CONFIG = {
-  alg: "AES-256-GCM",
-  kdf: "PBKDF2-SHA256",
-  iterations: 310000,
-  salt: "7BpLSiWppN7Jn4aLfuwOSw==",
-  iv: "Q/amxIdMCDLQbDYp",
-  ciphertext: "nLIj9pwiDtx93RejqQcsdQoFVg6Nf23aGJBX8p+TG1nxwSM4lfZR1nZRGKoh9H8+FTmIvRddOG8MNRjXRco0FNt0DnTKNVuY+aACOYmSDM5SdIP0FYNAHexcZDWp9MXEIpHyrLnwGFg6ARAok2pUfrTpxWwbimfsChvLzaTABF81FVjWZJ7UOU0cQUMbduCQclHta5K1TuT6TFxYDp8grcD6gvtyzDK92JT31swIsYVArIS/FCEIshp17iIuAtNrRZexDNTy7LEkIUSURkkhfcf7osurQFbZMUJ7syOVmmx95S6OkZVwX5KWFkv1wS+EHZpyNo62owErlLHVMMoAcY9RKz4FsMgA5F9fP2FeaHnWGocV+34bS+07wTacUi4yPSveLPHAF2g+t6cT+s69p4FJQN/YT+Us2C7vVYKLZgbE0CQoMa8="
+  "alg": "AES-256-GCM",
+  "kdf": "PBKDF2-SHA256",
+  "iterations": 310000,
+  "salt": "CJ4UYc6Ge886Dc5RSmz3wA==",
+  "iv": "5MAQR9B5kTKy4biC",
+  "ciphertext": "isDam27PuHTP64UrlFK2bm09xV/T82B14fmhZBsBjgCaX/TNfv8l3iZl2ANEQ3t8/7TccB93TmNii8JycHHHLLVDYy7wxgmPplvhdYVX3uB5fjRsMNrewbwFPK3lXFEyMX0Fwhf8myCzLL9yHhCv2U082X07hjDY+inGrTSYm8aFyYao4PIN/rxpuAjt8OMlmR8+8BjimvpbQqGUmJlPRmkLRY4O2FN+UKBjit+hZrjeRYbtS2XxK1RCJaTSTccEzD+MXv+wD0GyDsEy2KiNM8xTX2cx2a971RObC/s1frABT6ZUtv9c/FAgjnW1cGsWeMovbyeTIcKhnpeGilsCrqjwHlcFi5f64iTusFzSgJHIEL6xicwNb2I9s8+mGwk+0k4rccPtXVCJ16qp909jIzvoLkya+dVL4ONt9f2TYp8xzMQJOcU="
 };
 
 // Optional: Firebase App Check (reCAPTCHA v3 site key). Leave "" to disable.
