@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>P2P File Transfer — Setup Guide</title>
+  <meta name="description" content="Encrypt Firebase credentials with a password and configure GitHub Pages branch hosting." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a href="./index.html" class="brand">P2P File Transfer</a>
+        <nav class="topnav">
+          <a href="./index.html" class="nav-link">Receive</a>
+          <a href="./send.html" class="nav-link">Send</a>
+          <a href="./setup.html" class="nav-link active">Setup Guide</a>
+        </nav>
+        <a href="./index.html" class="btn btn-dark" style="text-decoration:none;">Open Receiver</a>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="stack" style="max-width:760px;">
+        <section class="card stack">
+          <div class="card-header" style="margin-bottom:0;">
+            <h1 class="card-title" style="font-size:1.1rem;">Encrypt / Rotate Vault Credentials</h1>
+            <span class="muted mono">PBKDF2-SHA256 + AES-256-GCM</span>
+          </div>
+
+          <p class="muted" style="margin:0;line-height:1.55;">
+            Generate a new <code class="mono">config.js</code> containing only your salted password hash and AES-256-GCM ciphertext. Replace <code class="mono">config.js</code> in the repository root before pushing to GitHub so no plaintext keys appear in your public branch.
+          </p>
+
+          <form id="encryptForm" class="stack">
+            <div class="setup-grid">
+              <div>
+                <label for="cfgApiKey" class="field-label">API Key</label>
+                <input id="cfgApiKey" type="text" class="input mono" placeholder="Firebase Web apiKey" required />
+              </div>
+              <div>
+                <label for="cfgAuthDomain" class="field-label">Auth Domain</label>
+                <input id="cfgAuthDomain" type="text" class="input mono" placeholder="project.firebaseapp.com" required />
+              </div>
+              <div>
+                <label for="cfgProjectId" class="field-label">Project ID</label>
+                <input id="cfgProjectId" type="text" class="input mono" placeholder="project-id" required />
+              </div>
+              <div>
+                <label for="cfgStorageBucket" class="field-label">Storage Bucket</label>
+                <input id="cfgStorageBucket" type="text" class="input mono" placeholder="project.firebasestorage.app" required />
+              </div>
+              <div>
+                <label for="cfgMessagingSenderId" class="field-label">Messaging Sender ID</label>
+                <input id="cfgMessagingSenderId" type="text" class="input mono" placeholder="1234567890" required />
+              </div>
+              <div>
+                <label for="cfgAppId" class="field-label">App ID</label>
+                <input id="cfgAppId" type="text" class="input mono" placeholder="1:123456:web:abcdef" required />
+              </div>
+              <div class="setup-span-2">
+                <label for="cfgMeasurementId" class="field-label">Measurement ID (optional)</label>
+                <input id="cfgMeasurementId" type="text" class="input mono" placeholder="G-XXXXXXXXXX" />
+              </div>
+            </div>
+
+            <div class="setup-grid divider-top" style="margin-top:0;">
+              <div>
+                <label for="newPw" class="field-label">New Vault Password (min 8 chars)</label>
+                <input id="newPw" type="password" class="input" autocomplete="new-password" minlength="8" placeholder="Choose a strong password" required />
+              </div>
+              <div>
+                <label for="confirmPw" class="field-label">Confirm Password</label>
+                <input id="confirmPw" type="password" class="input" autocomplete="new-password" minlength="8" placeholder="Re-enter password" required />
+              </div>
+            </div>
+
+            <div id="genError" class="status-box error hidden"></div>
+
+            <div>
+              <button id="genBtn" type="submit" class="btn btn-primary">Encrypt &amp; Generate config.js</button>
+            </div>
+          </form>
+
+          <div id="genOutputWrap" class="divider-top stack hidden" style="margin-top:0;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;">
+              <span style="font-size:0.8rem;font-weight:600;">Generated config.js (safe for public GitHub branch)</span>
+              <div class="row-actions">
+                <button id="copyGenBtn" type="button" class="btn btn-outline">Copy</button>
+                <button id="downloadGenBtn" type="button" class="btn btn-dark">Download config.js</button>
+              </div>
+            </div>
+            <textarea id="genOutput" class="textarea" rows="11" readonly></textarea>
+          </div>
+        </section>
+
+        <section class="card stack">
+          <div class="card-header" style="margin-bottom:0;">
+            <h2 class="card-title">GitHub Pages (Deploy from Branch) Checklist</h2>
+            <span id="vaultStatusBadge" class="muted mono"></span>
+          </div>
+
+          <div class="muted" style="line-height:1.65;">
+            <p style="margin:0 0 0.5rem 0;">1. In Firebase Console, enable <strong>Firestore Database</strong> and <strong>Authentication → Anonymous</strong>, publish <code class="mono">firebase/firestore.rules</code>, and add the <code class="mono">expiresAt</code> TTL policies from <code class="mono">firebase/firestore.indexes.json</code>.</p>
+            <p style="margin:0 0 0.5rem 0;">2. Under <strong>Authentication → Settings → Authorized domains</strong>, add <code class="mono">&lt;your-username&gt;.github.io</code>.</p>
+            <p style="margin:0;">3. Push the root static files (<code class="mono">index.html</code>, <code class="mono">send.html</code>, <code class="mono">setup.html</code>, <code class="mono">config.js</code>, <code class="mono">sw.js</code>, <code class="mono">js/</code>, <code class="mono">css/</code>) to <code class="mono">main</code> and set <strong>Repository Settings → Pages → Source</strong> to <strong>Deploy from a branch → main → / (root)</strong>.</p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        <span>WebRTC DataChannel · Static GitHub Pages Build</span>
+        <div class="footer-actions">
+          <button id="themeToggle" type="button" class="link-btn">Dark theme</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script type="module" src="./js/setup.js"></script>
+</body>
+</html>

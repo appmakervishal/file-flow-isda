@@ -1,21 +1,205 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="referrer" content="no-referrer" />
-    <title>P2P File Transfer</title>
-    <meta name="description" content="Browser-to-browser WebRTC file transfer up to 2 GB with QR code pairing, Firestore signaling, and manual SDP mode." />
-    <meta property="og:title" content="P2P File Transfer" />
-    <meta property="og:description" content="Browser-to-browser WebRTC file transfer up to 2 GB with QR code pairing, Firestore signaling, and manual SDP mode." />
-    <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>P2P File Transfer</title>
+  <meta name="description" content="Browser-to-browser WebRTC file transfer up to 2 GB with QR code pairing, encrypted credential vault, and manual SDP mode." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a href="./index.html" class="brand">P2P File Transfer</a>
+        <nav class="topnav">
+          <a href="./index.html" class="nav-link active">Receive</a>
+          <a href="./send.html" class="nav-link">Send</a>
+          <a href="./setup.html" class="nav-link">Setup Guide</a>
+        </nav>
+        <button id="topPrimaryBtn" type="button" class="btn btn-dark">New Session</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Vault Unlock Gate -->
+      <section id="vaultGate" class="vault-wrap hidden">
+        <div class="card stack">
+          <div>
+            <p class="muted" style="color:var(--accent);font-weight:600;margin:0 0 0.35rem 0;">Encrypted Credential Vault</p>
+            <h1 style="margin:0 0 0.5rem 0;font-size:1.25rem;">Unlock Signaling Credentials</h1>
+            <p class="muted" style="margin:0;line-height:1.5;">
+              Firebase credentials are encrypted with AES-256-GCM and verified against a salted PBKDF2-SHA256 hash. Enter your password to decrypt them in memory for this session.
+            </p>
+          </div>
+
+          <form id="vaultForm">
+            <div class="field">
+              <label for="vaultPassword" class="field-label">Vault Password</label>
+              <div class="password-wrap">
+                <input id="vaultPassword" type="password" class="input" autocomplete="current-password" placeholder="Enter password to decrypt" />
+                <button id="toggleVaultPw" type="button" class="password-toggle">Show</button>
+              </div>
+            </div>
+            <div id="vaultError" class="status-box error hidden" style="margin-bottom:0.85rem;"></div>
+            <button id="unlockBtn" type="submit" class="btn btn-primary btn-full">Unlock Vault</button>
+          </form>
+
+          <div class="divider-top">
+            <p class="muted" style="margin:0 0 0.75rem 0;line-height:1.45;">
+              Decrypted credentials remain strictly in browser memory and clear when you close the tab or lock the vault.
+            </p>
+            <button id="bypassVaultBtn" type="button" class="btn btn-outline btn-full">
+              Continue without password (Manual SDP mode only)
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Main Receiver Workspace -->
+      <div id="appWorkspace" class="stack hidden">
+        <div id="vaultBanner" class="banner hidden">
+          <span id="vaultBannerText"></span>
+          <button id="vaultBannerBtn" type="button" class="banner-btn">Unlock with password</button>
+        </div>
+
+        <div class="grid-2 grid-rx">
+          <section class="card">
+            <div class="card-header">
+              <h2 class="card-title">Pair Sender Device</h2>
+              <span id="expiry" class="muted mono tabular"></span>
+            </div>
+
+            <div class="qr-wrap">
+              <div class="qr-frame">
+                <canvas id="qr" width="220" height="220"></canvas>
+              </div>
+              <p class="muted" style="margin:0.75rem 0 0 0;text-align:center;">
+                Scan with phone camera or Google Lens to open the sender page.
+              </p>
+            </div>
+
+            <div class="row-actions">
+              <button id="copyLink" type="button" class="btn btn-primary grow">Copy Sender Link</button>
+              <button id="newSession" type="button" class="btn btn-outline">Reset</button>
+            </div>
+
+            <div class="divider-top">
+              <div class="field">
+                <div class="field-label">
+                  <span>Session ID</span>
+                  <button id="copySid" type="button" class="link-btn">Copy</button>
+                </div>
+                <code id="sid" class="code-block mono"></code>
+              </div>
+
+              <div class="field">
+                <div class="field-label">
+                  <span>Sender URL</span>
+                  <a id="lnk" target="_blank" rel="noopener noreferrer" class="link-btn">Open</a>
+                </div>
+                <code id="lnkText" class="code-block mono"></code>
+              </div>
+
+              <div class="field" style="margin-bottom:0;">
+                <div class="field-label">
+                  <span>Windows CMD</span>
+                  <button id="copyCmd" type="button" class="link-btn">Copy</button>
+                </div>
+                <code id="cmd" class="code-block mono"></code>
+              </div>
+            </div>
+          </section>
+
+          <div class="stack">
+            <section class="card stack">
+              <div class="card-header" style="margin-bottom:0;">
+                <h2 class="card-title">Incoming Transfer</h2>
+                <span id="limitInfo" class="muted"></span>
+              </div>
+
+              <div id="status" class="status-box">Starting…</div>
+
+              <div id="fileBox" class="hidden stack">
+                <div style="display:flex;justify-content:space-between;align-items:baseline;gap:1rem;padding-bottom:0.75rem;border-bottom:1px solid var(--border);">
+                  <div style="min-width:0;">
+                    <div id="fileName" style="font-size:0.9rem;font-weight:600;word-break:break-all;"></div>
+                    <div id="fileMime" class="muted"></div>
+                  </div>
+                  <div id="fileSize" class="mono tabular" style="font-size:0.875rem;font-weight:600;flex-shrink:0;"></div>
+                </div>
+
+                <div id="ramPrompt" class="status-box hidden" style="border-color:var(--warn-border);background:var(--warn-soft);color:var(--warn-fg);">
+                  <p id="ramPromptText" style="margin:0 0 0.65rem 0;"></p>
+                  <div class="row-actions">
+                    <button id="ramConfirmBtn" type="button" class="btn btn-primary">Continue</button>
+                    <button id="ramCancelBtn" type="button" class="btn btn-outline">Cancel</button>
+                  </div>
+                </div>
+
+                <button id="saveBtn" type="button" class="btn btn-primary btn-full hidden">
+                  Choose where to save
+                </button>
+
+                <div id="progressWrap" class="hidden">
+                  <div class="progress-track">
+                    <div id="progressFill" class="progress-fill"></div>
+                  </div>
+                  <div class="progress-meta mono tabular">
+                    <span id="speedText">0 Mbit/s</span>
+                    <span id="bytesText">0 B / 0 B</span>
+                  </div>
+                </div>
+              </div>
+
+              <div id="emptyOffer" style="padding:2rem 1rem;text-align:center;border:1px dashed var(--border-strong);border-radius:8px;">
+                <p style="margin:0;font-size:0.875rem;color:var(--fg-muted);">No file offered yet.</p>
+                <p class="muted" style="margin:0.35rem 0 0 0;">Keep this tab in the foreground during transfer; screen wake lock activates automatically.</p>
+              </div>
+            </section>
+
+            <details id="manualDetails" class="card">
+              <summary>Raw SDP / Manual Mode (no Firestore)</summary>
+              <div class="stack">
+                <div class="field" style="margin-bottom:0;">
+                  <div class="field-label">
+                    <span>Receiver Offer SDP (includes ICE candidates once gathered)</span>
+                    <button id="copyOffer" type="button" class="link-btn">Copy offer</button>
+                  </div>
+                  <textarea id="offer" class="textarea" rows="4" readonly></textarea>
+                </div>
+
+                <div class="field" style="margin-bottom:0;">
+                  <label for="answer" class="field-label">Sender Answer SDP (paste here, then click Apply)</label>
+                  <textarea id="answer" class="textarea" rows="4" placeholder="Paste sender answer SDP…"></textarea>
+                </div>
+
+                <div>
+                  <button id="applyAnswer" type="button" class="btn btn-dark">Apply answer</button>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        <span>WebRTC DataChannel · Static GitHub Pages Build</span>
+        <div class="footer-actions">
+          <button id="lockVaultBtn" type="button" class="link-btn hidden">Lock vault</button>
+          <button id="themeToggle" type="button" class="link-btn">Dark theme</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script type="module" src="./js/receiver.js"></script>
+</body>
 </html>

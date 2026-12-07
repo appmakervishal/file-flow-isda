@@ -1,18 +1,16 @@
-import type { EncryptedPayload, PasswordHashRecord } from "./lib/cryptoVault";
-
 // ============================================================
 //  ENCRYPTED CREDENTIAL VAULT (safe for public GitHub Pages)
 //  Decrypted in memory only after verifying the vault password.
 // ============================================================
 
-export const PASSWORD_HASH: PasswordHashRecord | null = {
+export const PASSWORD_HASH = {
   alg: "PBKDF2-SHA256",
   iterations: 310000,
   salt: "PCrEpkmk6gjF0IxTRosPPw==",
   hash: "qQWLjG+/2PeN0vfNPW+vzfGUDvxbXlZSZycWE1D681g="
 };
 
-export const ENCRYPTED_FIREBASE_CONFIG: EncryptedPayload | null = {
+export const ENCRYPTED_FIREBASE_CONFIG = {
   alg: "AES-256-GCM",
   kdf: "PBKDF2-SHA256",
   iterations: 310000,
@@ -28,7 +26,7 @@ export const APP_CHECK_SITE_KEY = "";
 export const STUN = ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"];
 
 // Optional TURN relay for strict NATs / mobile carriers. Leave null to disable.
-export const TURN: RTCIceServer | null = null;
+export const TURN = null;
 
 // Optional IP lookup endpoint used for telemetry (must be HTTPS on GitHub Pages).
 export const IP_LOOKUP_URL = "https://ipwho.is/";

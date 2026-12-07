@@ -12,7 +12,7 @@ import {
   HIGH,
   WINDOW,
   READ_BLOCK,
-} from "./common";
+} from "./common.js";
 import {
   doc,
   getDoc,
@@ -21,42 +21,15 @@ import {
   collection,
   addDoc,
   Timestamp,
-  type FirebaseContext,
-} from "./firebase";
-import { envInfo, ipInfo, makeLogger } from "./telemetry";
+} from "./firebase.js";
+import { envInfo, ipInfo, makeLogger } from "./telemetry.js";
 
-export interface SendUI {
-  onStatus: (text: string) => void;
-  onProgress?: (sent: number, total: number, rateMbps: number) => void;
-  onAnswer?: (sdp: string) => void;
-  onComplete?: () => void;
-}
-
-export interface StartSendParams {
-  sid: string | null;
-  file: File;
-  manualOffer: string | null;
-  ctx: FirebaseContext | null;
-  ui: SendUI;
-}
-
-/**
- * startSend({ sid, file, manualOffer, ctx, ui })
- *  - Firestore mode: pass sid (+ ctx from initFirebase())
- *  - Manual mode:   pass manualOffer (SDP text); ui.onAnswer(sdp) receives the answer to paste back
- */
-export async function startSend({
-  sid,
-  file,
-  manualOffer,
-  ctx,
-  ui,
-}: StartSendParams): Promise<{ close: () => void }> {
+export async function startSend({ sid, file, manualOffer, ctx, ui }) {
   const manual = Boolean(manualOffer);
   const logId = sid || "manual-" + randomId().slice(0, 8);
   const log = makeLogger(ctx, logId, "tx");
   const sref = !manual && ctx && sid ? doc(ctx.db, "sessions", sid) : null;
-  let offer: RTCSessionDescriptionInit;
+  let offer;
 
   if (manual && manualOffer) {
     offer = { type: "offer", sdp: normalizeSdp(manualOffer) };
@@ -72,7 +45,7 @@ export async function startSend({
   }
 
   const pc = new RTCPeerConnection({ iceServers: iceServers() });
-  const dcPromise = new Promise<RTCDataChannel>((res) => {
+  const dcPromise = new Promise((res) => {
     pc.ondatachannel = (e) => res(e.channel);
   });
 
@@ -80,10 +53,10 @@ export async function startSend({
   let sent = 0;
   let acked = 0;
   let t0 = 0;
-  let wake: (() => void) | null = null;
-  let wl: WakeLockSentinel | null = null;
-  let unsubCandidates: (() => void) | null = null;
-  const pending: RTCIceCandidateInit[] = [];
+  let wake = null;
+  let wl = null;
+  let unsubCandidates = null;
+  const pending = [];
 
   const cleanup = () => {
     unsubCandidates?.();
@@ -92,9 +65,7 @@ export async function startSend({
 
   pc.onconnectionstatechange = () => {
     if (pc.connectionState === "failed") {
-      ui.onStatus(
-        "Connection failed. Strict NAT? Configure a TURN relay in src/config.ts."
-      );
+      ui.onStatus("Connection failed. Strict NAT? Configure a TURN relay in config.js.");
     } else if (!finished) {
       ui.onStatus("Connection: " + pc.connectionState);
     }
@@ -124,18 +95,14 @@ export async function startSend({
   }
 
   await pc.setRemoteDescription(offer);
-  for (const c of pending.splice(0)) {
-    await pc.addIceCandidate(c).catch(() => {});
-  }
+  for (const c of pending.splice(0)) await pc.addIceCandidate(c).catch(() => {});
   await pc.setLocalDescription(await pc.createAnswer());
 
   if (manual) {
     await waitIceComplete(pc);
-    if (pc.localDescription?.sdp) {
-      ui.onAnswer?.(pc.localDescription.sdp);
-    }
+    ui.onAnswer?.(pc.localDescription.sdp);
     ui.onStatus("Answer ready. Paste it into the receiver and click Apply.");
-  } else if (sref && pc.localDescription) {
+  } else {
     await updateDoc(sref, {
       answer: { type: pc.localDescription.type, sdp: pc.localDescription.sdp },
       status: "answered",
@@ -146,21 +113,17 @@ export async function startSend({
 
   log({
     env: envInfo(),
-    file: {
-      name: file.name,
-      size: file.size,
-      mime: file.type || "application/octet-stream",
-    },
+    file: { name: file.name, size: file.size, mime: file.type || "application/octet-stream" },
     status: "connecting",
   });
-  ipInfo().then((i) => log(i as Record<string, unknown>));
+  ipInfo().then((i) => log(i));
 
   const dc = await dcPromise;
   dc.binaryType = "arraybuffer";
   dc.bufferedAmountLowThreshold = HIGH / 2;
 
   const nap = () =>
-    new Promise<void>((r) => {
+    new Promise((r) => {
       wake = r;
       setTimeout(r, 20);
     });
@@ -177,18 +140,16 @@ export async function startSend({
   };
 
   if (dc.readyState !== "open") {
-    await new Promise<void>((r) =>
-      dc.addEventListener("open", () => r(), { once: true })
-    );
+    await new Promise((r) => dc.addEventListener("open", r, { once: true }));
   }
 
   dc.onmessage = async (e) => {
     if (typeof e.data !== "string") return;
-    let j: Record<string, unknown>;
+    let j;
     try {
       const parsed = JSON.parse(e.data);
       if (!parsed || typeof parsed !== "object") return;
-      j = parsed as Record<string, unknown>;
+      j = parsed;
     } catch {
       return;
     }
@@ -248,10 +209,7 @@ export async function startSend({
     for (let off = 0; off < file.size && !finished; off += READ_BLOCK) {
       const block = await file.slice(off, off + READ_BLOCK).arrayBuffer();
       for (let i = 0; i < block.byteLength; i += CHUNK) {
-        while (
-          (dc.bufferedAmount > HIGH || sent - acked > WINDOW) &&
-          !finished
-        ) {
+        while ((dc.bufferedAmount > HIGH || sent - acked > WINDOW) && !finished) {
           await nap();
         }
         if (dc.readyState !== "open") return;
@@ -259,11 +217,7 @@ export async function startSend({
         dc.send(part);
         sent += part.byteLength;
       }
-      ui.onProgress?.(
-        sent,
-        file.size,
-        mbps(sent, (performance.now() - t0) / 1000)
-      );
+      ui.onProgress?.(sent, file.size, mbps(sent, (performance.now() - t0) / 1000));
     }
     if (dc.readyState === "open") {
       dc.send(JSON.stringify({ t: "done" }));

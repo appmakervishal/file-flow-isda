@@ -1,21 +1,150 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="referrer" content="no-referrer" />
-    <title>P2P File Transfer — Send</title>
-    <meta name="description" content="Send a file directly browser-to-browser over WebRTC." />
-    <meta property="og:title" content="P2P File Transfer — Send" />
-    <meta property="og:description" content="Send a file directly browser-to-browser over WebRTC." />
-    <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>P2P File Transfer — Send</title>
+  <meta name="description" content="Send a file directly browser-to-browser over WebRTC." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a href="./index.html" class="brand">P2P File Transfer</a>
+        <nav class="topnav">
+          <a href="./index.html" class="nav-link">Receive</a>
+          <a href="./send.html" class="nav-link active">Send</a>
+          <a href="./setup.html" class="nav-link">Setup Guide</a>
+        </nav>
+        <button id="topPrimaryBtn" type="button" class="btn btn-dark">Pick File</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Vault Unlock Gate -->
+      <section id="vaultGate" class="vault-wrap hidden">
+        <div class="card stack">
+          <div>
+            <p class="muted" style="color:var(--accent);font-weight:600;margin:0 0 0.35rem 0;">Encrypted Credential Vault</p>
+            <h1 style="margin:0 0 0.5rem 0;font-size:1.25rem;">Unlock Signaling Credentials</h1>
+            <p class="muted" style="margin:0;line-height:1.5;">
+              Firebase credentials are encrypted with AES-256-GCM and verified against a salted PBKDF2-SHA256 hash. Enter your password to decrypt them in memory for this session.
+            </p>
+          </div>
+
+          <form id="vaultForm">
+            <div class="field">
+              <label for="vaultPassword" class="field-label">Vault Password</label>
+              <div class="password-wrap">
+                <input id="vaultPassword" type="password" class="input" autocomplete="current-password" placeholder="Enter password to decrypt" />
+                <button id="toggleVaultPw" type="button" class="password-toggle">Show</button>
+              </div>
+            </div>
+            <div id="vaultError" class="status-box error hidden" style="margin-bottom:0.85rem;"></div>
+            <button id="unlockBtn" type="submit" class="btn btn-primary btn-full">Unlock Vault</button>
+          </form>
+
+          <div class="divider-top">
+            <p class="muted" style="margin:0 0 0.75rem 0;line-height:1.45;">
+              Decrypted credentials remain strictly in browser memory and clear when you close the tab or lock the vault.
+            </p>
+            <button id="bypassVaultBtn" type="button" class="btn btn-outline btn-full">
+              Continue without password (Manual SDP mode only)
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Main Sender Workspace -->
+      <div id="appWorkspace" class="stack hidden">
+        <div id="vaultBanner" class="banner hidden">
+          <span id="vaultBannerText"></span>
+          <button id="vaultBannerBtn" type="button" class="banner-btn">Unlock with password</button>
+        </div>
+
+        <div class="grid-2 grid-tx">
+          <section class="card stack">
+            <div class="card-header" style="margin-bottom:0;">
+              <h2 class="card-title">Send File</h2>
+              <span class="muted mono">Direct WebRTC</span>
+            </div>
+
+            <div class="field" style="margin-bottom:0;">
+              <label for="sid" class="field-label">Session ID (32 hex characters)</label>
+              <input id="sid" type="text" class="input mono" placeholder="Paste 32-character hex session ID" />
+            </div>
+
+            <div id="dropzone" class="dropzone" tabindex="0" role="button">
+              <input id="file" type="file" class="hidden" />
+              <div id="fileLabel" style="font-size:0.875rem;font-weight:600;">Choose a file or drop it anywhere</div>
+              <div id="fileSub" class="muted" style="margin-top:0.25rem;">Streamed directly peer-to-peer up to 2 GB</div>
+            </div>
+
+            <button id="go" type="button" class="btn btn-primary btn-full">Send File</button>
+
+            <div id="status" class="status-box">Ready.</div>
+
+            <div id="progressWrap" class="hidden">
+              <div class="progress-track">
+                <div id="progressFill" class="progress-fill"></div>
+              </div>
+              <div class="progress-meta mono tabular">
+                <span id="speedText">0 Mbit/s</span>
+                <span id="bytesText">0 B / 0 B</span>
+              </div>
+            </div>
+          </section>
+
+          <div class="stack">
+            <section class="card">
+              <div class="card-header">
+                <h2 class="card-title">Command Bar</h2>
+                <span class="muted mono">window.p2p</span>
+              </div>
+              <pre id="term" class="terminal mono"></pre>
+              <input id="cmd" type="text" class="input mono" autocomplete="off" placeholder="Type command: sid <id>, file, send, status, clear, help" />
+            </section>
+
+            <details id="manualDetails" class="card">
+              <summary>Raw SDP / Manual Mode (no Firestore)</summary>
+              <div class="stack">
+                <p class="muted" style="margin:0;">
+                  Paste the receiver's offer SDP, press Generate answer &amp; send, then copy your answer back to the receiver.
+                </p>
+                <textarea id="offer" class="textarea" rows="4" placeholder="Paste receiver offer SDP…"></textarea>
+                <div>
+                  <button id="goManual" type="button" class="btn btn-dark">Generate answer &amp; send</button>
+                </div>
+                <div class="field" style="margin-bottom:0;">
+                  <div class="field-label">
+                    <span>Your Answer SDP</span>
+                    <button id="copyAnswer" type="button" class="link-btn">Copy answer</button>
+                  </div>
+                  <textarea id="answer" class="textarea" rows="4" readonly placeholder="Your answer SDP appears here…"></textarea>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        <span>WebRTC DataChannel · Static GitHub Pages Build</span>
+        <div class="footer-actions">
+          <button id="lockVaultBtn" type="button" class="link-btn hidden">Lock vault</button>
+          <button id="themeToggle" type="button" class="link-btn">Dark theme</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script type="module" src="./js/send-page.js"></script>
+</body>
 </html>

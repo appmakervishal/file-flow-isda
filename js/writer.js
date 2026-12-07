@@ -1,38 +1,9 @@
-import { randomId, fmtBytes } from "./common";
+import { randomId, fmtBytes } from "./common.js";
 
-export interface FileWriter {
-  kind: string;
-  write: (buf: ArrayBuffer) => Promise<void>;
-  close: () => Promise<void>;
-  abort: () => Promise<void>;
-}
-
-interface SaveFilePickerWindow extends Window {
-  showSaveFilePicker?: (options?: { suggestedName?: string }) => Promise<{
-    createWritable: () => Promise<{
-      write: (data: ArrayBuffer) => Promise<void>;
-      close: () => Promise<void>;
-      abort: () => Promise<void>;
-    }>;
-  }>;
-}
-
-/**
- * Unified writer: { kind, write(ArrayBuffer): Promise, close(): Promise, abort(): Promise }
- * 1) File System Access API (Chromium)      -> straight to disk
- * 2) Service-worker stream download (sw.js) -> Firefox / Safari, streams to disk
- * 3) Blob in RAM (last resort, warns for big files)
- * Must be called from a user gesture (save picker requirement).
- */
-export async function openWriter(
-  name: string,
-  size: number,
-  onLargeRamFallback?: (sizeFormatted: string) => Promise<boolean>
-): Promise<FileWriter> {
-  const win = window as SaveFilePickerWindow;
-  if (win.showSaveFilePicker) {
+export async function openWriter(name, size, onLargeRamFallback) {
+  if (window.showSaveFilePicker) {
     try {
-      const handle = await win.showSaveFilePicker({ suggestedName: name });
+      const handle = await window.showSaveFilePicker({ suggestedName: name });
       const w = await handle.createWritable();
       return {
         kind: "File System Access",
@@ -41,9 +12,7 @@ export async function openWriter(
         abort: () => w.abort().catch(() => {}),
       };
     } catch (err) {
-      if (err instanceof DOMException && err.name === "AbortError") {
-        throw err;
-      }
+      if (err instanceof DOMException && err.name === "AbortError") throw err;
       console.warn("File System Access fallback:", err);
     }
   }
@@ -65,7 +34,7 @@ export async function openWriter(
   return blobWriter(name);
 }
 
-async function swWriter(name: string, size: number): Promise<FileWriter> {
+async function swWriter(name, size) {
   const swUrl = new URL("./sw.js", window.location.href).href;
   const reg = await navigator.serviceWorker.register(swUrl);
   await navigator.serviceWorker.ready;
@@ -74,10 +43,10 @@ async function swWriter(name: string, size: number): Promise<FileWriter> {
 
   const id = randomId();
   const { port1, port2 } = new MessageChannel();
-  let waiter: { res: () => void; rej: (err: Error) => void } | null = null;
+  let waiter = null;
   let cancelled = false;
 
-  await new Promise<void>((res, rej) => {
+  await new Promise((res, rej) => {
     const t = setTimeout(() => rej(new Error("SW register timeout")), 4000);
     port1.onmessage = (e) => {
       if (e.data.t === "registered") {
@@ -110,8 +79,8 @@ async function swWriter(name: string, size: number): Promise<FileWriter> {
 
   return {
     kind: "Service-worker stream",
-    write: (buf: ArrayBuffer) =>
-      new Promise<void>((res, rej) => {
+    write: (buf) =>
+      new Promise((res, rej) => {
         if (cancelled) return rej(new Error("Download cancelled"));
         waiter = { res, rej };
         port1.postMessage({ t: "chunk", buf }, [buf]);
@@ -127,11 +96,11 @@ async function swWriter(name: string, size: number): Promise<FileWriter> {
   };
 }
 
-function blobWriter(name: string): FileWriter {
-  const parts: ArrayBuffer[] = [];
+function blobWriter(name) {
+  const parts = [];
   return {
     kind: "In-memory Blob (fallback)",
-    write: async (b: ArrayBuffer) => {
+    write: async (b) => {
       parts.push(b);
     },
     close: async () => {

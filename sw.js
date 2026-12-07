@@ -32,7 +32,7 @@ self.addEventListener("message", e => {
     start(c) { ctrl = c; },
     pull() { if (waiting) { waiting(); waiting = null; } },
     cancel() { port.postMessage({ t: "cancel" }); }
-  }, new CountQueuingStrategy({ highWaterMark: 256 })); // ~4 MB of 16 KB chunks
+  }, new CountQueuingStrategy({ highWaterMark: 256 }));
 
   port.onmessage = ev => {
     const m = ev.data;
