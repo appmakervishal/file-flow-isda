@@ -20,6 +20,7 @@ export function setupVaultGate({ onUnlocked, onManualOnly, onLocked }) {
   const bannerText = $("vaultBannerText");
   const bannerBtn = $("vaultBannerBtn");
   const lockBtn = $("lockVaultBtn");
+  const topPrimaryBtn = $("topPrimaryBtn");
 
   let failedAttempts = 0;
   let cooldown = 0;
@@ -50,12 +51,14 @@ export function setupVaultGate({ onUnlocked, onManualOnly, onLocked }) {
   const showGate = () => {
     gate?.classList.remove("hidden");
     workspace?.classList.add("hidden");
+    topPrimaryBtn?.classList.add("hidden");
     pwInput?.focus();
   };
 
   const showWorkspace = (isUnlocked) => {
     gate?.classList.add("hidden");
     workspace?.classList.remove("hidden");
+    topPrimaryBtn?.classList.remove("hidden");
     if (isUnlocked) {
       banner?.classList.add("hidden");
       lockBtn?.classList.remove("hidden");

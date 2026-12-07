@@ -402,6 +402,8 @@ code, pre, textarea.mono, input.mono, .mono {
   display: block;
   width: 200px;
   height: 200px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
 .code-block {

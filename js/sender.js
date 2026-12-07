@@ -37,7 +37,14 @@ export async function startSend({ sid, file, manualOffer, ctx, ui }) {
     if (!sref) throw new Error("Firestore unavailable. Use manual SDP mode.");
     const snap = await getDoc(sref);
     if (!snap.exists()) throw new Error("Session not found or expired");
-    const rawOffer = snap.data().offer;
+    const data = snap.data();
+    if (data.expiresAt?.toMillis && data.expiresAt.toMillis() < Date.now()) {
+      throw new Error("Session expired. Ask the receiver to click Reset.");
+    }
+    if (data.answer) {
+      throw new Error("Session already answered. Ask the receiver for a new session.");
+    }
+    const rawOffer = data.offer;
     if (!isValidSdpObject(rawOffer, "offer")) {
       throw new Error("Invalid session offer received from signaling.");
     }
@@ -73,7 +80,7 @@ export async function startSend({ sid, file, manualOffer, ctx, ui }) {
 
   if (sref) {
     pc.onicecandidate = (e) => {
-      if (e.candidate) {
+      if (e.candidate?.candidate) {
         addDoc(collection(sref, "candidates"), {
           from: "tx",
           c: e.candidate.toJSON(),
@@ -94,21 +101,27 @@ export async function startSend({ sid, file, manualOffer, ctx, ui }) {
     });
   }
 
-  await pc.setRemoteDescription(offer);
-  for (const c of pending.splice(0)) await pc.addIceCandidate(c).catch(() => {});
-  await pc.setLocalDescription(await pc.createAnswer());
+  try {
+    await pc.setRemoteDescription(offer);
+    for (const c of pending.splice(0)) await pc.addIceCandidate(c).catch(() => {});
+    await pc.setLocalDescription(await pc.createAnswer());
 
-  if (manual) {
-    await waitIceComplete(pc);
-    ui.onAnswer?.(pc.localDescription.sdp);
-    ui.onStatus("Answer ready. Paste it into the receiver and click Apply.");
-  } else {
-    await updateDoc(sref, {
-      answer: { type: pc.localDescription.type, sdp: pc.localDescription.sdp },
-      status: "answered",
-    });
-    ui.onAnswer?.(pc.localDescription.sdp);
-    ui.onStatus("Answer sent. Connecting…");
+    if (manual) {
+      await waitIceComplete(pc);
+      ui.onAnswer?.(pc.localDescription.sdp);
+      ui.onStatus("Answer ready. Paste it into the receiver and click Apply.");
+    } else {
+      await updateDoc(sref, {
+        answer: { type: pc.localDescription.type, sdp: pc.localDescription.sdp },
+        status: "answered",
+      });
+      ui.onAnswer?.(pc.localDescription.sdp);
+      ui.onStatus("Answer sent. Connecting…");
+    }
+  } catch (err) {
+    cleanup();
+    pc.close();
+    throw err;
   }
 
   log({

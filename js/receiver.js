@@ -30,6 +30,7 @@ import { envInfo, ipInfo, makeLogger } from "./telemetry.js";
 import { openWriter } from "./writer.js";
 import { setupVaultGate } from "./vaultUi.js";
 import { MAX_FILE_BYTES } from "../config.js";
+import QRCode from "./vendor/qrcode.js";
 
 initThemeToggle();
 $("limitInfo").textContent = `Max ${fmtBytes(MAX_FILE_BYTES)}`;
@@ -113,13 +114,22 @@ async function startSession(ctx) {
   $("cmd").textContent = cmdLine;
   $("sid").textContent = sid;
 
-  if (window.QRCode) {
-    window.QRCode.toCanvas($("qr"), link, {
-      width: 220,
-      margin: 1,
-      color: { dark: "#0f172a", light: "#ffffff" },
-    });
-  }
+  const qrCanvas = $("qr");
+  const qrFallback = $("qrFallback");
+  qrCanvas.classList.remove("hidden");
+  qrFallback.classList.add("hidden");
+  qrFallback.textContent = "";
+
+  QRCode.toCanvas(qrCanvas, link, {
+    width: 220,
+    margin: 2,
+    errorCorrectionLevel: "M",
+    color: { dark: "#0f172a", light: "#ffffff" },
+  }).catch((err) => {
+    qrCanvas.classList.add("hidden");
+    qrFallback.classList.remove("hidden");
+    qrFallback.textContent = "QR unavailable: " + (err?.message || "render error");
+  });
 
   $("copyLink").onclick = async () => {
     if (await copyText(link)) flashBtn($("copyLink"), "Link Copied");
@@ -136,11 +146,13 @@ async function startSession(ctx) {
 
   const expiryTimer = setInterval(() => {
     const left = Math.max(0, Math.round((expires - Date.now()) / 1000));
-    $("expiry").textContent = connected
-      ? "Peer connected"
-      : left
-        ? `Expires in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`
-        : "Session expired";
+    $("expiry").textContent = finished
+      ? "Transfer complete"
+      : connected
+        ? "Peer connected"
+        : left
+          ? `Expires in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`
+          : "Session expired";
   }, 1000);
   $("expiry").textContent = `Expires in ${Math.floor(SESSION_TTL_MS / 60000)}:00`;
 
@@ -168,7 +180,7 @@ async function startSession(ctx) {
   }
 
   pc.onicecandidate = (e) => {
-    if (e.candidate && sref) {
+    if (e.candidate?.candidate && sref) {
       addDoc(collection(sref, "candidates"), {
         from: "rx",
         c: e.candidate.toJSON(),
@@ -314,6 +326,9 @@ async function startSession(ctx) {
     unsubCandidates?.();
     wake?.release?.().catch(() => {});
     writer?.abort?.().catch(() => {});
+    if (sref && ctx && !connected && !finished) {
+      deleteDoc(sref).catch(() => {});
+    }
     ch.close();
     pc.close();
   };

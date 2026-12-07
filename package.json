@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "node --check config.js sw.js vite.config.js js/common.js js/cryptoVault.js js/firebase.js js/telemetry.js js/writer.js js/receiver.js js/sender.js js/send-page.js js/setup.js js/vaultUi.js"
+    "lint": "node --check config.js sw.js vite.config.js js/common.js js/cryptoVault.js js/firebase.js js/telemetry.js js/writer.js js/receiver.js js/sender.js js/send-page.js js/setup.js js/vaultUi.js js/vendor/qrcode.js"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
